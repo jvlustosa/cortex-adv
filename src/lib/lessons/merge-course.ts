@@ -22,13 +22,16 @@ function applyOverride(
     return { ...lesson, published: true };
   }
 
+  const catalogVideo = override.drive ? undefined : lesson;
+
   return {
     ...lesson,
     title: override.title ?? lesson.title,
     duration: override.duration ?? lesson.duration,
     description: override.description ?? lesson.description,
-    youtubeId: override.youtube_id ?? lesson.youtubeId,
-    tella: override.tella ?? lesson.tella,
+    youtubeId: override.youtube_id ?? catalogVideo?.youtubeId,
+    tella: override.tella ?? catalogVideo?.tella,
+    drive: override.drive ?? lesson.drive,
     published: override.published,
   };
 }
@@ -43,6 +46,7 @@ function customLessonFromOverride(
     description: o.description ?? "",
     youtubeId: o.youtube_id ?? undefined,
     tella: o.tella ?? undefined,
+    drive: o.drive ?? undefined,
     published: o.published,
   };
 }
@@ -107,13 +111,10 @@ export function mergeCourseWithOverrides(
         .sort((a, b) => compareLessons(a.order, b.order))
         .map(({ lesson }) => lesson);
 
-      // published no módulo: catálogo estático é sempre exibido (true) — mantém
-      // o mesmo shape do read DB-native (MappedModule).
       return { ...mod, published: true, lessons };
     })
     .filter((mod) => mod.lessons.length > 0); // dropa módulo vazio (protege o player)
 
-  // Modo YAML: comingSoonModules ausente → o grid cai no roteiro (coming-soon.ts).
   return {
     title: course.title,
     subtitle: course.subtitle,
@@ -160,7 +161,7 @@ export async function fetchDbCourse(options?: {
     const { data: lessons, error: lErr } = await admin
       .from("lessons")
       .select(
-        "module_id, slug, title, duration, youtube_id, tella, description, sort_order, published",
+        "module_id, slug, title, duration, youtube_id, tella, drive, description, sort_order, published",
       )
       .in(
         "module_id",
@@ -175,6 +176,7 @@ export async function fetchDbCourse(options?: {
       duration: l.duration as string | null,
       youtube_id: l.youtube_id as string | null,
       tella: l.tella as string | null,
+      drive: l.drive as string | null,
       description: l.description as string | null,
       sort_order: l.sort_order as number,
       published: l.published as boolean,

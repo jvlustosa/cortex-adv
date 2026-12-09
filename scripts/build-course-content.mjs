@@ -1,7 +1,3 @@
-// Gera src/data/course-content.ts a partir de src/data/course.yml.
-// A fonte da verdade é o YAML; este .ts é gerado (não edite à mão).
-// Rodado manualmente via `npm run course:build` e automaticamente no `prebuild`.
-
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,7 +16,6 @@ function fail(message) {
 
 const raw = yaml.load(readFileSync(YAML_PATH, "utf8"));
 
-// ── Validação: barra conteúdo malformado antes de gerar o .ts ──────────────
 if (!raw || typeof raw !== "object") fail("course.yml vazio ou inválido.");
 if (typeof raw.title !== "string" || typeof raw.subtitle !== "string") {
   fail("course.yml precisa de `title` e `subtitle` (strings).");
@@ -58,8 +53,7 @@ for (const mod of raw.modules) {
   }
 }
 
-// ── Serialização em TS nativo (chaves sem aspas, valores escapados) ─────────
-const q = (value) => JSON.stringify(value); // aspas duplas + escaping correto
+const q = (value) => JSON.stringify(value);
 
 function emitLesson(lesson, indent) {
   const p = "  ".repeat(indent);
@@ -67,6 +61,7 @@ function emitLesson(lesson, indent) {
   const lines = [`${p2}id: ${q(lesson.id)},`, `${p2}title: ${q(lesson.title)},`];
   if (lesson.youtubeId) lines.push(`${p2}youtubeId: ${q(lesson.youtubeId)},`);
   if (lesson.tella) lines.push(`${p2}tella: ${q(lesson.tella)},`);
+  if (lesson.drive) lines.push(`${p2}drive: ${q(lesson.drive)},`);
   lines.push(`${p2}duration: ${q(lesson.duration)},`);
   if (lesson.description) {
     lines.push(`${p2}description: ${q(lesson.description)},`);
@@ -103,8 +98,10 @@ export type CourseLesson = {
   duration: string;
   /** ID do vídeo YouTube (embed). Omitir = placeholder */
   youtubeId?: string;
-  /** Slug público do vídeo no Tella (último trecho de tella.tv/video/<slug>). Tem prioridade sobre youtubeId. */
+  /** Slug público do vídeo no Tella (último trecho de tella.tv/video/<slug>). */
   tella?: string;
+  /** ID do arquivo no Google Drive. Tem prioridade sobre Tella e YouTube. */
+  drive?: string;
   description: string;
 };
 

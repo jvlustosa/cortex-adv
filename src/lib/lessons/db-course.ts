@@ -2,10 +2,6 @@ import type { Course, CourseLesson, CourseModule } from "@/data/course-content";
 import { getModuleCoverImage } from "@/lib/course/module-covers";
 import { fillLessonFromCatalog } from "@/lib/lessons/catalog-fallback";
 
-// Mapeamento puro de linhas do DB (courses/modules/lessons) → shape de runtime
-// (Course/CourseModule/CourseLesson). Sem Supabase aqui: fica testável isolado.
-// As leituras (query + service role) vivem em merge-course.ts.
-
 export type CourseRow = {
   slug: string;
   title: string;
@@ -34,6 +30,7 @@ export type LessonRow = {
   duration: string | null;
   youtube_id: string | null;
   tella: string | null;
+  drive: string | null;
   description: string | null;
   sort_order: number;
   published: boolean;
@@ -67,6 +64,7 @@ function toLesson(row: LessonRow): PublishedCourseLesson {
     duration: row.duration,
     youtube_id: row.youtube_id,
     tella: row.tella,
+    drive: row.drive,
     description: row.description,
   });
 
@@ -76,6 +74,7 @@ function toLesson(row: LessonRow): PublishedCourseLesson {
     duration: filled.duration ?? "",
     youtubeId: filled.youtube_id ?? undefined,
     tella: filled.tella ?? undefined,
+    drive: filled.drive ?? undefined,
     description: filled.description ?? "",
     published: row.published,
   };

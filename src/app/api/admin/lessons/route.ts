@@ -8,7 +8,11 @@ import {
   deleteCustomLesson,
   CatalogLessonError,
 } from "@/lib/lessons/repository";
-import { normalizeTellaSlug, normalizeYoutubeId } from "@/lib/lessons/video-urls";
+import {
+  normalizeDriveId,
+  normalizeTellaSlug,
+  normalizeYoutubeId,
+} from "@/lib/lessons/video-urls";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +27,10 @@ function cleanTella(v: string | null | undefined): string | null | undefined {
 
 function cleanYoutube(v: string | null | undefined): string | null | undefined {
   return v === undefined ? undefined : normalizeYoutubeId(v);
+}
+
+function cleanDrive(v: string | null | undefined): string | null | undefined {
+  return v === undefined ? undefined : normalizeDriveId(v);
 }
 
 export async function GET() {
@@ -43,6 +51,7 @@ type PatchBody = {
   lessonId?: string;
   youtubeId?: string | null;
   tella?: string | null;
+  drive?: string | null;
   duration?: string | null;
   title?: string | null;
   description?: string | null;
@@ -74,6 +83,7 @@ export async function PATCH(request: Request) {
       lessonId: body.lessonId,
       youtubeId: cleanYoutube(body.youtubeId),
       tella: cleanTella(body.tella),
+      drive: cleanDrive(body.drive),
       duration: body.duration,
       title: body.title,
       description: body.description,
@@ -91,6 +101,7 @@ type PostBody = {
   moduleId?: string;
   title?: string;
   tella?: string | null;
+  drive?: string | null;
   youtubeId?: string | null;
   duration?: string | null;
   description?: string | null;
@@ -120,6 +131,7 @@ export async function POST(request: Request) {
       moduleId: body.moduleId,
       title: body.title.trim(),
       tella: normalizeTellaSlug(body.tella ?? null),
+      drive: normalizeDriveId(body.drive ?? null),
       youtubeId: normalizeYoutubeId(body.youtubeId ?? null),
       duration: body.duration ?? null,
       description: body.description ?? null,

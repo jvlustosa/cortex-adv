@@ -7,8 +7,10 @@ export type CourseLesson = {
   duration: string;
   /** ID do vídeo YouTube (embed). Omitir = placeholder */
   youtubeId?: string;
-  /** Slug público do vídeo no Tella (último trecho de tella.tv/video/<slug>). Tem prioridade sobre youtubeId. */
+  /** Slug público do vídeo no Tella (último trecho de tella.tv/video/<slug>). */
   tella?: string;
+  /** ID do arquivo no Google Drive. Tem prioridade sobre Tella e YouTube. */
+  drive?: string;
   description: string;
 };
 

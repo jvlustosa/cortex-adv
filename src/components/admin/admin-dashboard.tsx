@@ -45,9 +45,8 @@ import {
 import {
   lessonEmbedUrl,
   lessonVideo,
+  lessonVideoSources,
   lessonVideoThumbnail,
-  normalizeTellaSlug,
-  normalizeYoutubeId,
 } from "@/lib/lessons/video-urls";
 import type { AdminTotals, LessonAdminRow } from "@/lib/lessons/types";
 import { DragHandle, ReorderButtons } from "./admin-dnd";
@@ -119,6 +118,7 @@ type LessonFormState = {
   description: string;
   youtubeId: string;
   tella: string;
+  drive: string;
   published: boolean;
 };
 
@@ -141,6 +141,7 @@ const EMPTY_LESSON_FORM: LessonFormState = {
   description: "",
   youtubeId: "",
   tella: "",
+  drive: "",
   published: true,
 };
 
@@ -204,52 +205,88 @@ function CoverImagePicker({
   );
 }
 
+type VideoProvider = "drive" | "tella" | "youtube";
+
+const VIDEO_PROVIDERS: {
+  id: VideoProvider;
+  field: "drive" | "tella" | "youtubeId";
+  tab: string;
+  label: string;
+  placeholder: string;
+}[] = [
+  {
+    id: "drive",
+    field: "drive",
+    tab: "Google Drive",
+    label: "Link do Google Drive",
+    placeholder: "https://drive.google.com/file/d/.../view",
+  },
+  {
+    id: "tella",
+    field: "tella",
+    tab: "Tella",
+    label: "Link do Tella",
+    placeholder: "https://www.tella.tv/video/...",
+  },
+  {
+    id: "youtube",
+    field: "youtubeId",
+    tab: "YouTube",
+    label: "Link do YouTube",
+    placeholder: "https://youtu.be/... (ou só o ID)",
+  },
+];
+
 /**
  * Campos de vídeo compartilhados entre editar e criar aula. O usuário cola o
- * link comum (Tella ou YouTube) e o valor é normalizado no salvamento — não
- * precisa extrair slug/ID. `showPreview` liga a prévia embutida (usada no criar,
- * onde não há coluna de preview separada).
+ * link comum e o valor é normalizado no salvamento. `showPreview` liga a
+ * prévia embutida (usada no criar, onde não há coluna de preview separada).
  */
 function VideoFields({
   tella,
   youtubeId,
+  drive,
   onPatch,
   showPreview = false,
   previewTitle,
 }: {
   tella: string;
   youtubeId: string;
-  onPatch: (patch: Partial<Pick<LessonFormState, "tella" | "youtubeId">>) => void;
+  drive: string;
+  onPatch: (
+    patch: Partial<Pick<LessonFormState, "tella" | "youtubeId" | "drive">>,
+  ) => void;
   showPreview?: boolean;
   previewTitle?: string;
 }) {
-  // Uma plataforma por vez. Detecta a inicial pelo que já está preenchido
-  // (Tella tem prioridade); depois o usuário troca no seletor.
-  const [provider, setProvider] = useState<"tella" | "youtube">(
-    youtubeId.trim() && !tella.trim() ? "youtube" : "tella",
+  const values = { drive, tella, youtubeId };
+  const [provider, setProvider] = useState<VideoProvider>(
+    () =>
+      VIDEO_PROVIDERS.find((p) => values[p.field].trim())?.id ?? "drive",
   );
 
-  const rawValue = provider === "tella" ? tella : youtubeId;
-  const video = lessonVideo({ tella, youtubeId });
-  const previewUrl = showPreview ? lessonEmbedUrl({ tella, youtubeId }) : null;
+  const active = VIDEO_PROVIDERS.find((p) => p.id === provider)!;
+  const rawValue = values[active.field];
+  const video = lessonVideo(values);
+  const previewUrl = showPreview ? lessonEmbedUrl(values) : null;
   const hasInput = rawValue.trim().length > 0;
 
-  function selectProvider(next: "tella" | "youtube") {
+  function selectProvider(next: VideoProvider) {
     if (next === provider) return;
     setProvider(next);
-    // Limpa a outra plataforma pra não deixar link duplicado/ambíguo no banco.
-    onPatch(next === "tella" ? { youtubeId: "" } : { tella: "" });
-  }
-
-  function handleInput(raw: string) {
-    onPatch(provider === "tella" ? { tella: raw } : { youtubeId: raw });
+    const target = VIDEO_PROVIDERS.find((p) => p.id === next)!.field;
+    onPatch(
+      Object.fromEntries(
+        VIDEO_PROVIDERS.filter((p) => p.field !== target).map((p) => [p.field, ""]),
+      ),
+    );
   }
 
   return (
     <>
       <p className={styles.formSectionHint}>
-        Escolha a plataforma e cole o link do vídeo — o mesmo que você
-        compartilha. Ele embeda sozinho, não precisa converter para slug nem ID.
+        Escolha a plataforma e cole o link do vídeo, o mesmo que você
+        compartilha. Ele embeda sozinho, não precisa converter para ID.
       </p>
 
       <div
@@ -257,39 +294,36 @@ function VideoFields({
         role="group"
         aria-label="Plataforma do vídeo"
       >
-        <button
-          type="button"
-          className={`${styles.videoProviderTab} ${provider === "tella" ? styles.videoProviderTabActive : ""}`}
-          aria-pressed={provider === "tella"}
-          onClick={() => selectProvider("tella")}
-        >
-          Tella
-        </button>
-        <button
-          type="button"
-          className={`${styles.videoProviderTab} ${provider === "youtube" ? styles.videoProviderTabActive : ""}`}
-          aria-pressed={provider === "youtube"}
-          onClick={() => selectProvider("youtube")}
-        >
-          YouTube
-        </button>
+        {VIDEO_PROVIDERS.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            className={`${styles.videoProviderTab} ${provider === p.id ? styles.videoProviderTabActive : ""}`}
+            aria-pressed={provider === p.id}
+            onClick={() => selectProvider(p.id)}
+          >
+            {p.tab}
+          </button>
+        ))}
       </div>
 
       <label className={styles.field}>
-        <span className={styles.label}>
-          {provider === "tella" ? "Link do Tella" : "Link do YouTube"}
-        </span>
+        <span className={styles.label}>{active.label}</span>
         <input
           className={styles.input}
           value={rawValue}
-          placeholder={
-            provider === "tella"
-              ? "https://www.tella.tv/video/..."
-              : "https://youtu.be/... (ou só o ID)"
-          }
-          onChange={(e) => handleInput(e.target.value)}
+          placeholder={active.placeholder}
+          onChange={(e) => onPatch({ [active.field]: e.target.value })}
         />
       </label>
+
+      {provider === "drive" ? (
+        <p className={styles.formSectionHint}>
+          No Drive, o vídeo precisa estar em Compartilhar › Acesso geral ›
+          Qualquer pessoa com o link. Se ficar restrito, o aluno vê a tela de
+          pedir acesso no lugar do vídeo.
+        </p>
+      ) : null}
 
       {video ? (
         <p className={styles.videoStatus}>
@@ -307,8 +341,7 @@ function VideoFields({
         </p>
       ) : hasInput ? (
         <p className={styles.videoStatusWarn}>
-          Não reconheci esse link. Cole a URL do vídeo{" "}
-          {provider === "tella" ? "no Tella" : "no YouTube"}.
+          Não reconheci esse link. Cole a URL do vídeo no {active.tab}.
         </p>
       ) : null}
 
@@ -355,22 +388,15 @@ function EditLessonModal({
   const toast = useToast();
   const confirm = useConfirm();
   const form = formCtrl.value;
-  const previewUrl = lessonEmbedUrl({
+  const formVideo = {
     tella: form.tella,
     youtubeId: form.youtubeId,
-  });
-  const externalVideo = lessonVideo({
-    tella: form.tella,
-    youtubeId: form.youtubeId,
-  });
-  const thumb = lessonVideoThumbnail({
-    tella: form.tella,
-    youtubeId: form.youtubeId,
-  });
-  const resolvedTella = normalizeTellaSlug(form.tella);
-  const resolvedYoutube = resolvedTella
-    ? null
-    : normalizeYoutubeId(form.youtubeId);
+    drive: form.drive,
+  };
+  const previewUrl = lessonEmbedUrl(formVideo);
+  const externalVideo = lessonVideo(formVideo);
+  const thumb = lessonVideoThumbnail(formVideo);
+  const primarySource = lessonVideoSources(formVideo)[0] ?? null;
   const memberHref = `/aulas/${lesson.moduleId}/${lesson.lessonId}`;
   const descLen = form.description.length;
 
@@ -654,8 +680,8 @@ function EditLessonModal({
               <div className={styles.previewPlaceholder}>
                 <VideoOff className="size-7" strokeWidth={1.5} aria-hidden />
                 <p className={styles.previewPlaceholderText}>
-                  Sem vídeo ainda. Cole um link do Tella ou YouTube nos campos ao
-                  lado — a prévia aparece aqui.
+                  Sem vídeo ainda. Cole um link do Google Drive, Tella ou
+                  YouTube nos campos ao lado e a prévia aparece aqui.
                 </p>
               </div>
             )}
@@ -713,23 +739,7 @@ function EditLessonModal({
               <div className={styles.lessonInfoItem}>
                 <dt>Fonte do vídeo</dt>
                 <dd>
-                  {resolvedTella ? (
-                    <>
-                      Tella ·{" "}
-                      <code className={styles.lessonInfoCode}>
-                        {resolvedTella}
-                      </code>
-                    </>
-                  ) : resolvedYoutube ? (
-                    <>
-                      YouTube ·{" "}
-                      <code className={styles.lessonInfoCode}>
-                        {resolvedYoutube}
-                      </code>
-                    </>
-                  ) : (
-                    "Nenhuma"
-                  )}
+                  {primarySource ? primarySource.label : "Nenhuma"}
                 </dd>
               </div>
               <div className={styles.lessonInfoItem}>
@@ -849,6 +859,7 @@ function EditLessonModal({
               <VideoFields
                 tella={form.tella}
                 youtubeId={form.youtubeId}
+                drive={form.drive}
                 onPatch={(patch) =>
                   formCtrl.setValue((f) => ({ ...f, ...patch }))
                 }
@@ -1201,7 +1212,6 @@ function AdminDashboardInner({
   const [feedbackLoading, setFeedbackLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  // Seções (módulos) — geridas só no modo DB (COURSE_SOURCE=db).
   const [sections, setSections] = useState<SectionAdminRow[]>([]);
   const [creatingSection, setCreatingSection] = useState(false);
   const [savingSection, setSavingSection] = useState(false);
@@ -1220,7 +1230,6 @@ function AdminDashboardInner({
     position: DropPosition;
   } | null>(null);
   const [moduleDropHover, setModuleDropHover] = useState<string | null>(null);
-  // Módulos recolhidos na gestão de aulas (só visual, por moduleId).
   const [collapsedModules, setCollapsedModules] = useState<Set<string>>(
     new Set(),
   );
@@ -1303,7 +1312,6 @@ function AdminDashboardInner({
   }, []);
 
   const loadTab = useCallback(async () => {
-    // Galeria e Materiais carregam os próprios dados.
     if (tab === "galeria" || tab === "materiais") return;
     setLoading(true);
     setError(null);
@@ -1335,6 +1343,7 @@ function AdminDashboardInner({
       description: lesson.description,
       youtubeId: lesson.youtubeId ?? "",
       tella: lesson.tella ?? "",
+      drive: lesson.drive ?? "",
       published: lesson.published,
     });
   }
@@ -1396,6 +1405,7 @@ function AdminDashboardInner({
           description: form.description,
           youtubeId: form.youtubeId.trim() || null,
           tella: form.tella.trim() || null,
+          drive: form.drive.trim() || null,
           published: form.published,
         }),
       });
@@ -1650,6 +1660,7 @@ function AdminDashboardInner({
           description: createForm.description.trim() || null,
           youtubeId: createForm.youtubeId.trim() || null,
           tella: createForm.tella.trim() || null,
+          drive: createForm.drive.trim() || null,
           published: createForm.published,
         }),
       });
@@ -2996,6 +3007,7 @@ function AdminDashboardInner({
             <VideoFields
               tella={createFormCtrl.value.tella}
               youtubeId={createFormCtrl.value.youtubeId}
+              drive={createFormCtrl.value.drive}
               onPatch={(patch) =>
                 createFormCtrl.setValue((f) => ({ ...f, ...patch }))
               }

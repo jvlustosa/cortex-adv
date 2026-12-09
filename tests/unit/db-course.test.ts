@@ -38,9 +38,9 @@ const modules: ModuleRow[] = [
 ];
 
 const lessons: LessonRow[] = [
-  { module_slug: "m1", slug: "b", title: "B", duration: "2 min", youtube_id: null, tella: "yt-b", description: "db", sort_order: 1, published: true },
-  { module_slug: "m1", slug: "a", title: "A", duration: "1 min", youtube_id: "abc", tella: null, description: "da", sort_order: 0, published: true },
-  { module_slug: "m2", slug: "c", title: "C", duration: null, youtube_id: null, tella: null, description: null, sort_order: 0, published: true },
+  { module_slug: "m1", slug: "b", title: "B", duration: "2 min", youtube_id: null, tella: "yt-b", drive: null, description: "db", sort_order: 1, published: true },
+  { module_slug: "m1", slug: "a", title: "A", duration: "1 min", youtube_id: "abc", tella: null, drive: null, description: "da", sort_order: 0, published: true },
+  { module_slug: "m2", slug: "c", title: "C", duration: null, youtube_id: null, tella: null, drive: null, description: null, sort_order: 0, published: true },
 ];
 
 test("ordena módulos e aulas por sort_order", () => {

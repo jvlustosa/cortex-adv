@@ -17,6 +17,7 @@ function row(
     description: "",
     youtubeId: null,
     tella: null,
+    drive: null,
     published: true,
     viewCount: 0,
     feedbackCount: 0,

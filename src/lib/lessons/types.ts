@@ -2,8 +2,10 @@ export type LessonOverrideRow = {
   module_id: string;
   lesson_id: string;
   youtube_id: string | null;
-  /** Slug do vídeo no Tella. Tem prioridade sobre youtube_id (regra do player). */
+  /** Slug do vídeo no Tella. */
   tella: string | null;
+  /** ID do arquivo no Google Drive. Tem prioridade sobre Tella e YouTube. */
+  drive: string | null;
   duration: string | null;
   title: string | null;
   description: string | null;
@@ -48,6 +50,7 @@ export type LessonAdminRow = {
   description: string;
   youtubeId: string | null;
   tella: string | null;
+  drive: string | null;
   published: boolean;
   viewCount: number;
   /** Alunos únicos que assistiram (para avatar stack no painel). */

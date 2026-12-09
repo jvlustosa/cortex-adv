@@ -25,6 +25,7 @@ checks as (
   select '015', 'coluna modules.coming_soon',        exists(select 1 from col where table_name='modules' and column_name='coming_soon'),        '' union all
   select '014', 'coluna lessons.youtube_id',         exists(select 1 from col where table_name='lessons' and column_name='youtube_id'),         '' union all
   select '014', 'coluna lessons.tella',              exists(select 1 from col where table_name='lessons' and column_name='tella'),              '' union all
+  select '021', 'coluna lessons.drive',              exists(select 1 from col where table_name='lessons' and column_name='drive'),              '' union all
   select '014', 'coluna lessons.duration',           exists(select 1 from col where table_name='lessons' and column_name='duration'),           '' union all
   select '014', 'coluna lessons.description',        exists(select 1 from col where table_name='lessons' and column_name='description'),        '' union all
   select '012', 'coluna lesson_overrides.tella',       exists(select 1 from col where table_name='lesson_overrides' and column_name='tella'),       '' union all

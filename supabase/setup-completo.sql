@@ -355,6 +355,7 @@ create table if not exists public.lesson_overrides (
   lesson_id text not null,
   youtube_id text,
   tella text,
+  drive text,
   duration text,
   title text,
   description text,

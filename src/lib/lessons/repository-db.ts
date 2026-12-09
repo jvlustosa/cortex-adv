@@ -5,11 +5,6 @@ import { slugifyLessonTitle, uniqueLessonId } from "./slug";
 import { insertSlugAt } from "./admin-grouping";
 import { moduleLegacyLevelFields } from "./module-legacy-fields";
 
-// Implementação DB-native do repositório de aulas (tabelas courses/modules/
-// lessons). Ativa quando COURSE_SOURCE=db; o repository.ts despacha pra cá.
-// views/feedback continuam por slug (module_id/lesson_id = slug) e vivem no
-// repository.ts (compartilhados entre os dois modos).
-
 type SupabaseAdmin = ReturnType<typeof createAdminClient>;
 
 export type AdminContentLesson = {
@@ -19,6 +14,7 @@ export type AdminContentLesson = {
   description: string;
   youtubeId: string | null;
   tella: string | null;
+  drive: string | null;
   published: boolean;
   orderIndex: number | null;
   origin: "catalog" | "custom";
@@ -76,7 +72,7 @@ export async function adminContentFromDb(): Promise<AdminContentModule[]> {
   const { data: lessons, error } = await admin
     .from("lessons")
     .select(
-      "module_id, slug, title, duration, youtube_id, tella, description, sort_order, published",
+      "module_id, slug, title, duration, youtube_id, tella, drive, description, sort_order, published",
     )
     .in(
       "module_id",
@@ -92,6 +88,7 @@ export async function adminContentFromDb(): Promise<AdminContentModule[]> {
     duration: string | null;
     youtube_id: string | null;
     tella: string | null;
+    drive: string | null;
     description: string | null;
     sort_order: number;
     published: boolean;
@@ -107,6 +104,7 @@ export async function adminContentFromDb(): Promise<AdminContentModule[]> {
       description: l.description,
       youtube_id: l.youtube_id,
       tella: l.tella,
+      drive: l.drive,
     });
     const bucket = byModule.get(l.module_id) ?? [];
     bucket.push({
@@ -116,6 +114,7 @@ export async function adminContentFromDb(): Promise<AdminContentModule[]> {
       description: filled.description ?? "",
       youtubeId: filled.youtube_id ?? null,
       tella: filled.tella ?? null,
+      drive: filled.drive ?? null,
       published: l.published,
       orderIndex: l.sort_order,
       origin: isCatalogLesson(moduleSlug, l.slug) ? "catalog" : "custom",
@@ -135,6 +134,7 @@ export async function createLessonDb(input: {
   moduleId: string;
   title: string;
   tella?: string | null;
+  drive?: string | null;
   youtubeId?: string | null;
   duration?: string | null;
   description?: string | null;
@@ -163,6 +163,7 @@ export async function createLessonDb(input: {
     duration: input.duration ?? null,
     youtube_id: input.youtubeId ?? null,
     tella: input.tella ?? null,
+    drive: input.drive ?? null,
     description: input.description ?? null,
     sort_order: sortOrder,
     published: input.published,
@@ -178,6 +179,7 @@ export async function createLessonDb(input: {
     description: input.description ?? "",
     youtubeId: input.youtubeId ?? null,
     tella: input.tella ?? null,
+    drive: input.drive ?? null,
     published: input.published,
     viewCount: 0,
     viewers: [],
@@ -195,6 +197,7 @@ export async function updateLessonDb(input: {
   lessonId: string;
   youtubeId?: string | null;
   tella?: string | null;
+  drive?: string | null;
   duration?: string | null;
   title?: string | null;
   description?: string | null;
@@ -208,6 +211,7 @@ export async function updateLessonDb(input: {
   const patch: Record<string, unknown> = {};
   if (input.youtubeId !== undefined) patch.youtube_id = input.youtubeId;
   if (input.tella !== undefined) patch.tella = input.tella;
+  if (input.drive !== undefined) patch.drive = input.drive;
   if (input.duration !== undefined) patch.duration = input.duration;
   if (input.title !== undefined) patch.title = input.title;
   if (input.description !== undefined) patch.description = input.description;
@@ -220,7 +224,7 @@ export async function updateLessonDb(input: {
     .eq("module_id", mod.id)
     .eq("slug", input.lessonId)
     .select(
-      "title, duration, youtube_id, tella, description, published, sort_order, updated_at",
+      "title, duration, youtube_id, tella, drive, description, published, sort_order, updated_at",
     )
     .single();
   if (error) throw error;
@@ -230,6 +234,7 @@ export async function updateLessonDb(input: {
     duration: string | null;
     youtube_id: string | null;
     tella: string | null;
+    drive: string | null;
     description: string | null;
     published: boolean;
     sort_order: number | null;
@@ -241,6 +246,7 @@ export async function updateLessonDb(input: {
     lesson_id: input.lessonId,
     youtube_id: row.youtube_id ?? null,
     tella: row.tella ?? null,
+    drive: row.drive ?? null,
     duration: row.duration ?? null,
     title: row.title ?? null,
     description: row.description ?? null,
@@ -260,7 +266,6 @@ export async function reorderModuleDb(
   const { modules } = await loadModules(admin);
   const mod = requireModule(modules, moduleSlug);
 
-  // Poucas aulas por módulo → updates sequenciais, sort_order = posição.
   for (let i = 0; i < lessonIds.length; i++) {
     const { error } = await admin
       .from("lessons")
@@ -316,7 +321,6 @@ export async function moveLessonDb(input: {
   const dest = (destRows ?? []) as { slug: string; sort_order: number }[];
   const destSlugs = new Set(dest.map((r) => r.slug));
 
-  // Mantém o slug; só re-sluga se colidir no destino (raro).
   const newSlug = destSlugs.has(input.lessonSlug)
     ? uniqueLessonId(input.lessonSlug, destSlugs)
     : input.lessonSlug;
@@ -342,7 +346,6 @@ export async function moveLessonDb(input: {
   const { error: mErr } = await admin.from("lesson_materials").update(newKey).match(oldMatch);
   if (mErr) throw mErr;
 
-  // Reindexa destino inserindo na posição pedida, depois fecha o buraco na origem.
   let toIndex = input.toIndex ?? null;
   if (input.beforeLessonSlug) {
     const without = dest.map((r) => r.slug).filter((s) => s !== newSlug);
@@ -411,8 +414,6 @@ export async function deleteLessonDb(
     .eq("slug", lessonSlug);
   if (error) throw error;
 }
-
-// ── Seções (módulos) — CRUD DB-native (Fase 2) ──────────────────────────────
 
 export type ModuleAdminRow = {
   moduleId: string; // slug

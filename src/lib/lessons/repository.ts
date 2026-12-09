@@ -159,6 +159,7 @@ function adminContentFromCatalog(
           description: o?.description ?? lesson.description,
           youtubeId: o?.youtube_id ?? lesson.youtubeId ?? null,
           tella: o?.tella ?? lesson.tella ?? null,
+          drive: o?.drive ?? lesson.drive ?? null,
           published: o?.published ?? true,
           orderIndex: o?.order_index ?? null,
           origin: "catalog",
@@ -179,6 +180,7 @@ function adminContentFromCatalog(
           description: o.description ?? "",
           youtubeId: o.youtube_id ?? null,
           tella: o.tella ?? null,
+          drive: o.drive ?? null,
           published: o.published,
           orderIndex: o.order_index,
           origin: "custom",
@@ -218,6 +220,7 @@ function assembleAdminRows(
         description: l.description,
         youtubeId: l.youtubeId,
         tella: l.tella,
+        drive: l.drive,
         published: l.published,
         viewCount: viewCounts.get(key) ?? 0,
         viewers: viewersByLesson.get(key) ?? [],
@@ -302,6 +305,7 @@ export async function upsertLessonOverride(input: {
   lessonId: string;
   youtubeId?: string | null;
   tella?: string | null;
+  drive?: string | null;
   duration?: string | null;
   title?: string | null;
   description?: string | null;
@@ -323,6 +327,7 @@ export async function upsertLessonOverride(input: {
 
   if (input.youtubeId !== undefined) payload.youtube_id = input.youtubeId;
   if (input.tella !== undefined) payload.tella = input.tella;
+  if (input.drive !== undefined) payload.drive = input.drive;
   if (input.duration !== undefined) payload.duration = input.duration;
   if (input.title !== undefined) payload.title = input.title;
   if (input.description !== undefined) payload.description = input.description;
@@ -461,6 +466,7 @@ export async function createLesson(input: {
   moduleId: string;
   title: string;
   tella?: string | null;
+  drive?: string | null;
   youtubeId?: string | null;
   duration?: string | null;
   description?: string | null;
@@ -497,6 +503,7 @@ export async function createLesson(input: {
     lesson_id: lessonId,
     title: input.title,
     tella: input.tella ?? null,
+    drive: input.drive ?? null,
     youtube_id: input.youtubeId ?? null,
     duration: input.duration ?? null,
     description: input.description ?? null,
@@ -515,6 +522,7 @@ export async function createLesson(input: {
     description: input.description ?? "",
     youtubeId: input.youtubeId ?? null,
     tella: input.tella ?? null,
+    drive: input.drive ?? null,
     published: input.published,
     viewCount: 0,
     viewers: [],
@@ -555,7 +563,6 @@ export async function reorderModule(moduleId: string, lessonIds: string[]): Prom
     order_index: i,
     updated_at: now,
   }));
-  // ON CONFLICT DO UPDATE SET order_index, updated_at — published/title/tella intactos.
   const { error } = await admin
     .from("lesson_overrides")
     .upsert(rows, { onConflict: "module_id,lesson_id" });

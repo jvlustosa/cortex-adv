@@ -36,6 +36,7 @@ test("inclui aula custom publicada no módulo", () => {
       description: null,
       youtube_id: null,
       tella: "x",
+      drive: null,
       published: true,
       order_index: 5,
       updated_at: "",
@@ -61,6 +62,7 @@ test("reorder via order_index", () => {
       description: null,
       youtube_id: null,
       tella: null,
+      drive: null,
       updated_at: "",
     },
     {
@@ -73,6 +75,7 @@ test("reorder via order_index", () => {
       description: null,
       youtube_id: null,
       tella: null,
+      drive: null,
       updated_at: "",
     },
   ];
@@ -95,6 +98,7 @@ test("módulo sem aulas publicadas é dropado", () => {
       description: null,
       youtube_id: null,
       tella: null,
+      drive: null,
       updated_at: "",
     },
   ];
@@ -117,6 +121,7 @@ test("includeUnpublished mantém não-publicadas e módulo", () => {
       description: null,
       youtube_id: null,
       tella: null,
+      drive: null,
       updated_at: "",
     },
   ];
