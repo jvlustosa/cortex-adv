@@ -47,6 +47,7 @@ import {
   lessonVideo,
   lessonVideoSources,
   lessonVideoThumbnail,
+  normalizeDriveId,
 } from "@/lib/lessons/video-urls";
 import type { AdminTotals, LessonAdminRow } from "@/lib/lessons/types";
 import { DragHandle, ReorderButtons } from "./admin-dnd";
@@ -1426,6 +1427,46 @@ function AdminDashboardInner({
     }
   }
 
+  async function saveLessonDrive(
+    lesson: LessonAdminRow,
+    raw: string,
+  ): Promise<boolean> {
+    const drive = normalizeDriveId(raw);
+    if (!drive) {
+      toast.error("Não reconheci esse link do Google Drive.");
+      return false;
+    }
+
+    try {
+      const res = await adminFetch("/api/admin/lessons", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          moduleId: lesson.moduleId,
+          lessonId: lesson.lessonId,
+          drive,
+          tella: null,
+          youtubeId: null,
+        }),
+      });
+      if (!res.ok) {
+        throw new Error(await readApiErrorMessage(res, "Erro ao salvar o vídeo."));
+      }
+      setLessons((prev) =>
+        prev.map((l) =>
+          l.moduleId === lesson.moduleId && l.lessonId === lesson.lessonId
+            ? { ...l, drive, tella: null, youtubeId: null }
+            : l,
+        ),
+      );
+      notifySuccess(`Vídeo do Drive salvo em "${lesson.title}".`);
+      return true;
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Erro ao salvar o vídeo.");
+      return false;
+    }
+  }
+
   const moduleOptions = (() => {
     if (sections.length > 0) {
       return [...sections]
@@ -2444,6 +2485,7 @@ function AdminDashboardInner({
                                       onCopy={copyText}
                                       onEdit={openEdit}
                                       onPreview={setPreviewLesson}
+                                      onSaveDrive={saveLessonDrive}
                                       onFeedback={openFeedback}
                                       onDelete={deleteLesson}
                                       onDragStart={setDragKey}
@@ -2575,6 +2617,7 @@ function AdminDashboardInner({
                               onCopy={copyText}
                               onEdit={openEdit}
                               onPreview={setPreviewLesson}
+                              onSaveDrive={saveLessonDrive}
                               onFeedback={openFeedback}
                               onDelete={deleteLesson}
                               onDragStart={setDragKey}

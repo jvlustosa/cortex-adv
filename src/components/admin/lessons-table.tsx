@@ -13,6 +13,7 @@ import {
   type MenuPoint,
 } from "./lesson-row-menu";
 import { LessonVideoThumb } from "./lesson-video-thumb";
+import { LessonDriveInput } from "./lesson-drive-input";
 import { Stars } from "./admin-ui";
 import { LessonViewersStack } from "./lesson-viewers-stack";
 import styles from "./admin-dashboard.module.css";
@@ -33,6 +34,7 @@ export function LessonRow({
   onCopy,
   onEdit,
   onPreview,
+  onSaveDrive,
   onFeedback,
   onDelete,
   onDragStart,
@@ -60,6 +62,7 @@ export function LessonRow({
   onCopy: (text: string) => void;
   onEdit: (l: LessonAdminRow) => void;
   onPreview: (l: LessonAdminRow) => void;
+  onSaveDrive: (l: LessonAdminRow, raw: string) => Promise<boolean>;
   onFeedback: (l: LessonAdminRow) => void;
   onDelete: (l: LessonAdminRow) => void;
   onDragStart: (key: string) => void;
@@ -205,6 +208,7 @@ export function LessonRow({
       </td>
       <td className={styles.videoThumbCell}>
         <LessonVideoThumb lesson={lesson} onPreview={onPreview} />
+        <LessonDriveInput lesson={lesson} onSave={onSaveDrive} />
       </td>
       <td className={styles.rowMenuCell}>
         <LessonRowMenu

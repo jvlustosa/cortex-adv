@@ -1529,6 +1529,42 @@
   vertical-align: top;
 }
 
+.driveInline {
+  position: relative;
+  display: block;
+  margin-top: 0.35rem;
+  max-width: 7.75rem;
+}
+
+.driveInlineInput {
+  width: 100%;
+  padding: 0.3rem 0.45rem;
+  border-radius: 0.4rem;
+  border: 1px dashed var(--border);
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 0.66rem;
+}
+
+.driveInlineInput:focus-visible {
+  outline: none;
+  border-style: solid;
+  border-color: rgba(217, 119, 87, 0.55);
+  box-shadow: 0 0 0 3px rgba(217, 119, 87, 0.16);
+}
+
+.driveInlineInput:disabled {
+  opacity: 0.6;
+}
+
+.driveInlineSpinner {
+  position: absolute;
+  right: 0.4rem;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--claude);
+}
+
 .videoThumbStack {
   display: flex;
   flex-direction: column;
